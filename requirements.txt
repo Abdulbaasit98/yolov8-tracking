@@ -1,0 +1,4 @@
+ultralytics
+lap
+opencv-python-headless
+numpy

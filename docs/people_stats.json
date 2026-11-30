@@ -1,0 +1,14 @@
+{
+  "source": "data/people.mp4",
+  "weights": "models/yolov8n.pt",
+  "tracker": "bytetrack.yaml",
+  "device": "cpu",
+  "imgsz": 640,
+  "conf": 0.25,
+  "classes": "person",
+  "frames": 596,
+  "unique_track_ids": 7,
+  "mean_people_per_frame": 0.67,
+  "mean_inference_ms": 49.79,
+  "end_to_end_fps": 15.4
+}
