@@ -27,6 +27,8 @@ def main() -> None:
     parser.add_argument("--person-only", action="store_true", default=True)
     parser.add_argument("--out-dir", default="runs")
     parser.add_argument("--name", default="people")
+    parser.add_argument("--fps", type=float, default=30.0, help="frame rate, used only for image folders")
+    parser.add_argument("--no-video", action="store_true", help="skip writing the annotated MP4")
     args = parser.parse_args()
 
     out_dir = Path(args.out_dir)
@@ -35,12 +37,21 @@ def main() -> None:
     mot_path = out_dir / f"{args.name}_mot.txt"
     stats_path = out_dir / f"{args.name}_stats.json"
 
-    cap = cv2.VideoCapture(args.source)
-    fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
-    width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    cap.release()
+    source = Path(args.source)
+    if source.is_dir():
+        # Image sequence (e.g. MOT17 img1/): take size from the first frame, fps from --fps.
+        first = sorted(p for p in source.iterdir() if p.suffix.lower() in {".jpg", ".png"})[0]
+        h0, w0 = cv2.imread(str(first)).shape[:2]
+        fps, width, height = args.fps, w0, h0
+    else:
+        cap = cv2.VideoCapture(args.source)
+        fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
+        width, height = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH)), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        cap.release()
 
-    writer = cv2.VideoWriter(str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height))
+    writer = None if args.no_video else cv2.VideoWriter(
+        str(video_path), cv2.VideoWriter_fourcc(*"mp4v"), fps, (width, height)
+    )
     model = YOLO(args.weights)
     classes = [0] if args.person_only else None
 
@@ -77,9 +88,11 @@ def main() -> None:
             unique_ids.add(tid)
             mot_lines.append(f"{frame_idx},{tid},{x1:.2f},{y1:.2f},{x2 - x1:.2f},{y2 - y1:.2f},{c:.4f},-1,-1,-1")
 
-        writer.write(r.plot())
+        if writer is not None:
+            writer.write(r.plot())
 
-    writer.release()
+    if writer is not None:
+        writer.release()
     total_s = time.perf_counter() - t0
     mot_path.write_text("\n".join(mot_lines) + "\n")
 

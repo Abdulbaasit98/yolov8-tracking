@@ -1,4 +1,6 @@
 ultralytics
 lap
+motmetrics
 opencv-python-headless
 numpy
+pandas
