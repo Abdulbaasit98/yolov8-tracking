@@ -44,9 +44,39 @@ Options: `--conf`, `--iou`, `--imgsz`, `--device` (use `0` for a GPU), `--tracke
 - Only the `person` class (COCO class 0) is tracked by default.
 - Tracking uses the ultralytics implementation of ByteTrack (`bytetrack.yaml`), which needs `lap`.
 
+## Accuracy on MOT17-02
+
+Evaluated on the MOT17-02 training sequence (600 frames, 1920×1080, dense pedestrians)
+using ground truth from `gt/gt.txt`. Scored with `eval_mot.py` (motmetrics): pedestrian
+class, confidence flag 1.
+
+| Setting | MOTA | IDF1 | ID switches | False negatives | False positives | FPS (CPU) |
+|---|---|---|---|---|---|---|
+| imgsz 640, all visibility | 15.6% | 26.4% | 46 | 14,444 | 1,192 | 13.7 |
+| imgsz 640, visibility ≥ 0.5 | 28.5% | 47.3% | 30 | 3,569 | 1,610 | 13.7 |
+| imgsz 1280, all visibility | 25.2% | 36.3% | 109 | 12,260 | 1,530 | 4.6 |
+
+What the numbers show:
+- Most of the error is missed detections. Heavily occluded and very small people are almost
+  never detected by YOLOv8n at 640 px. Filtering by visibility raises MOTA from 15.6% to 28.5%.
+- A larger input (1280 px) finds more people (fewer false negatives) but produces many more
+  ID switches, and runs three times slower on CPU.
+- ByteTrack uses its default parameters here. Tuning the association thresholds is the next
+  step for reducing ID switches.
+
+These are not comparable to the official MOT17 leaderboard. That benchmark uses the provided
+public detections, and this project uses its own YOLOv8n detector.
+
+Reproduce:
+
+```bash
+python track_video.py --source MOT17-02-FRCNN/img1 --fps 30 --no-video --name mot17_02
+python eval_mot.py --gt MOT17-02-FRCNN/gt/gt.txt --pred runs/mot17_02_mot.txt --min-visibility 0.5
+```
+
 ## Limitations and next steps
 
-- No accuracy metric yet. MOTA and IDF1 need ground-truth annotations. The planned evaluation
-  is on MOT17, using the `people_mot.txt` output format.
-- Only one short video was run. Results on crowded scenes and occlusions are not measured.
+- Accuracy is measured on one MOT17 sequence only. Other sequences (crowded, moving camera)
+  are not evaluated.
 - Speed numbers are from a CPU. The GPU run is not included yet.
+- Next: tune ByteTrack's `track_thresh`, `match_thresh` and `track_buffer` to reduce ID switches.
