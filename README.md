@@ -74,6 +74,25 @@ python track_video.py --source MOT17-02-FRCNN/img1 --fps 30 --no-video --name mo
 python eval_mot.py --gt MOT17-02-FRCNN/gt/gt.txt --pred runs/mot17_02_mot.txt --min-visibility 0.5
 ```
 
+## ByteTrack parameter sweep (MOT17-02, 640 px)
+
+Each row changes only `track_buffer` and `match_thresh` from the ByteTrack defaults
+(`configs/*.yaml`). Scored on all visibility levels.
+
+| Config | MOTA | IDF1 | ID switches | False positives |
+|---|---|---|---|---|
+| default (buffer 30, match 0.8) | 15.6% | 26.4% | 46 | 1,192 |
+| buffer 60, match 0.7 | 16.4% | 26.5% | 73 | 728 |
+| buffer 30, match 0.9 | 15.3% | 28.0% | 36 | 1,300 |
+| buffer 60, match 0.8 | 15.4% | 26.0% | 51 | 1,227 |
+| buffer 60, match 0.9 | 15.3% | 27.0% | 52 | 1,311 |
+| buffer 90, match 0.8 | 15.4% | 26.0% | 51 | 1,233 |
+
+Raising `track_buffer` did not help on this sequence. A higher `match_thresh` lowers ID switches
+and raises IDF1. A lower one removes false positives but creates more ID switches. The gains
+are one to four points. Missed detections still limit the score most. This sweep uses one
+sequence, so the chosen values may not transfer to other scenes.
+
 ## Limitations and next steps
 
 - Accuracy is measured on one MOT17 sequence only. Other sequences (crowded, moving camera)
